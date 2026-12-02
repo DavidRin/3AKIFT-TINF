@@ -48,11 +48,13 @@ int main(void)
   MX_USART2_UART_Init();
 
   uint16_t adc_raw = 0;
+  uint8_t A2_old_state = 1; // active low
+  uint8_t A3_old_state = 1; // active low
+  float filter_coeff = 0.2;
   float voltage = 0.0f;
-  TP_1O filter(0.1); // alpha = 0.1
+  TP_1O filter(filter_coeff); // parameter: alpha
   float y_filt = 0.0f;
-  // filter.alpha(0.01);  // set a different alpha
-
+  
   while (1)
   {
       // Read 12-bit analog value from A0 (PA0 -> ADC1_IN0)
@@ -60,9 +62,21 @@ int main(void)
       filter.calc(static_cast<float>(adc_raw));
       voltage = (adc_raw / 4095.0f) * 3.3f;  // 12-bit Maximum: 2^12-1 = 4095, 3.3V=Uref
 
+      if ((HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4) == 0) && (A2_old_state ==1)) {
+        //printf("Key A2 pressed\n");
+        filter_coeff -= 0.05;
+        filter.alpha(filter_coeff);  // set a different alpha
+      }
+      if ((HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0) == 0) && (A3_old_state ==1)) {
+        //printf("Key A3 pressed\n");
+        filter_coeff += 0.05;
+        filter.alpha(filter_coeff);  // set a different alpha
+      }      
+      A2_old_state = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4);
+      A3_old_state = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0);
+
       // Send raw ADC value and voltage in V via UART (compatible with Serial Studio / Python)
       printf("%u,%u\n", adc_raw, static_cast<int>(filter.y));
-
       HAL_Delay(5);
   }
 }
@@ -164,6 +178,18 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(S1_GPIO_Port, &GPIO_InitStruct);
+
+  // init für Taster A2 (PA4)
+  GPIO_InitStruct.Pin = GPIO_PIN_4;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(S1_GPIO_Port, &GPIO_InitStruct);
+
+  // init für Taster A3 (PB0)
+  GPIO_InitStruct.Pin = GPIO_PIN_0;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   GPIO_InitStruct.Pin = D1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;

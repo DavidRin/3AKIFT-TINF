@@ -26,6 +26,14 @@ void Error_Handler(void);
 #define SWO_Pin GPIO_PIN_3
 #define SWO_GPIO_Port GPIOB
 
+
+#define SEG_SDI_Pin GPIO_PIN_9            // Schieberegister Daten (PA9)
+#define SEG_SDI_GPIO_Port GPIOA           // Port Datenleitung
+#define SEG_SFT_Pin GPIO_PIN_8            // Schieberegister Schiebetakt (PA8)
+#define SEG_SFT_GPIO_Port GPIOA           // Port Schiebetakt
+#define SEG_LAT_Pin GPIO_PIN_5            // Schieberegister Uebernahme/Latch (PB5)
+#define SEG_LAT_GPIO_Port GPIOB           // Port Latch-Leitung
+
 #ifdef __cplusplus
 }
 #endif
